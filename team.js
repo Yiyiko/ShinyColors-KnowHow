@@ -28,14 +28,15 @@ const TeamPlanner = (() => {
   }
   function normalize(c,m={}){
     if(!c||typeof c!=="object"||!c.id||c.quantity===0||c.quantity==="0")return null;
-    const id=identity(c);if(!id)return null;
+    const match=typeof CardDB!=="undefined"?CardDB.find(c):null;const db=match?CardDB.profile(match,c):null;
+    const id=identity({...c,characterId:c.characterId||db?.characterId,character:c.character||db?.character});if(!id)return null;
     const manual=color(m.attr),explicit=color(c.attribute);
-    const source=manual?"手工确认":explicit?"库存属性":bestStat(c.stats)?"基础数值推测":"属性未知";
-    const attr=manual||explicit||bestStat(c.stats);
-    const inspiration=color(m.inspiration)||color(c.inspirationAttribute)||color(c.inspiration);
-    const tags=Array.isArray(m.tags)?m.tags.filter(x=>Object.hasOwn(TAGS,x)):Array.isArray(c.tags)?c.tags.filter(x=>Object.hasOwn(TAGS,x)):[];
-    const rb=rarity(c),breaks=bounded(c.evolutionStage,0,4),level=bounded(c.level,0,100);
-    return {...id,cardId:String(c.id),cardName:String(c.name||("卡 ID "+(c.masterId||c.id))),type:c.type,attr,source,inspiration,tags,rb,breaks,level,unitNeed:bounded(m.unitNeed,1,5)||0,stats:c.stats||{},raw:c};
+    const source=manual?"手工确认":db?.attr?"技能数据库推定主色":explicit?"库存属性":bestStat(c.stats)?"基础数值推测":"属性未知";
+    const attr=manual||db?.attr||explicit||bestStat(c.stats);
+    const inspiration=color(m.inspiration)||color(c.inspirationAttribute)||color(c.inspiration)||color(db?.inspiration);
+    const tags=[...new Set([...(db?.tags||[]),...(Array.isArray(c.tags)?c.tags:[]),...(Array.isArray(m.tags)?m.tags:[])])].filter(x=>Object.hasOwn(TAGS,x));
+    const rb=rarity(c)||rarity({rarity:db?.rarity}),breaks=bounded(c.evolutionStage,0,4),level=bounded(c.level,0,100);
+    return {...id,cardId:String(c.id),cardName:String(c.name||db?.name||("卡 ID "+(c.masterId||c.id))),type:c.type,attr,source,inspiration,tags,rb,breaks,level,unitNeed:bounded(m.unitNeed,1,5)||db?.unitNeed||0,stats:c.stats||{},dbProfile:db,raw:c};
   }
   function inventory(cards,meta,min=0){
     return (Array.isArray(cards)?cards:[]).map(c=>normalize(c,safeMeta(meta,c?.id))).filter(c=>c&&c.rb>=min);
@@ -54,6 +55,7 @@ const TeamPlanner = (() => {
     else n+=(t.includes("buff")?15:0)+(t.includes("memory")?9:0);
     n+=t.includes("multiplier")?(rule==="jan2027"?17:7):0;
     if(rule==="jan2027"&&t.includes("single"))n+=4;
+    if(typeof CardDB!=="undefined")n+=CardDB.pScore(c.dbProfile,pos,a);
     return n;
   }
   function teamUnits(cards){
@@ -73,6 +75,7 @@ const TeamPlanner = (() => {
     for(const c of cards)if(c.unitNeed)score+=u.count>=c.unitNeed?9:-18;
     const charge=cards.some(c=>c.tags.includes("charge")&&c.unit===center?.unit&&c.unit>0);
     if(charge)score+=7;
+    if(typeof CardDB!=="undefined")score+=CardDB.synergy(cards,u.count);
     return score;
   }
   function candidateByRole(cards,scorer,limit=2){
@@ -121,6 +124,7 @@ const TeamPlanner = (() => {
     if(q.scenario==="grad")score=base(c)+(c.level??0)*.18+(c.breaks??0)*2+(t.includes("knowhow")?25:0)+(t.includes("friend")?11:0);
     else score+=(t.includes("sp")?17:0)+(t.includes("cap")?17:0)+(t.includes("stamina")?14:0)+(t.includes("unit")&&p?.unit===c.unit&&c.unit>0?17:0);
     if(q.scenario==="halo"&&c.attr==="ALL")score+=5;
+    if(typeof CardDB!=="undefined")score+=CardDB.sScore(c.dbProfile,q,c);
     return score;
   }
   function gradCoverage(cards,target){

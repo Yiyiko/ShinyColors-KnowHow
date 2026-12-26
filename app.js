@@ -23,8 +23,8 @@ function recommend(books,ids,max){const selected=[], left=[...books];let known=n
 function generated(){const q=state.settings;let a=["head"];if(state.method==="step"){a.push("tail");return a}
 if(q.completion>=51)a.push("ext1");if(q.completion>=100)a.push("ext2","riseH");for(let c of ["Vo","Da","Vi"])if(+q[c]>=2000)a.push("halo"+c);if(q.comprehensive)a.push("comprehensive");if(q.facility1)a.push("facility1");if(q.facility2)a.push("facility2");a.push("idol");if(q.twa)a.push(q.twa);return a}
 function calc(){let tar=target(),gen=generated(),base=tar.filter(i=>!gen.includes(i)&&by[i].mode!=="暮光"),books=state.selected.map(id=>state.books.find(b=>b.id===id)).filter(Boolean).slice(0,state.method==="step"?3:1),cov=coverage(books,tar),extras=cov.extra.filter(i=>!(i==="tail"&&!state.settings.tail&&state.method==="halo")),carry=Object.keys(cov.got).filter(i=>!(i==="tail"&&!state.settings.tail&&state.method==="halo")),projection=[...new Set([...tar,...gen])],actualProjection=[...new Set([...carry,...gen])];return {tar,gen,base,books,cov,extras,projection,actualProjection,missing:base.filter(i=>!ownLevel(i)),needsHigh:base.filter(i=>ownLevel(i)>0&&ownLevel(i)<5),baseSlots:new Set([...base,"head","tail"]).size,plannedCount:projection.length,actualCount:actualProjection.length}}
-function selectTab(t){tab=t;document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));render();window.scrollTo({top:0,behavior:"instant"})}
-function render(){save();$("#view").innerHTML=tab==="plan"?plan():tab==="catalog"?catalog():tab==="inventory"?inventory():tab==="farm"?farm():tab==="cards"?cardInventory():tab==="team"?teamPage():tab==="priority"?priorityPage():guides();bind();}
+function selectTab(t){tab=t;if(["team","cards","carddb","priority"].includes(t))loadCardDb();document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));render();window.scrollTo({top:0,behavior:"instant"})}
+function render(){save();$("#view").innerHTML=tab==="plan"?plan():tab==="catalog"?catalog():tab==="inventory"?inventory():tab==="farm"?farm():tab==="cards"?cardInventory():tab==="team"?teamPage():tab==="priority"?priorityPage():tab==="carddb"?cardDbPage():guides();bind();}
 const roleNames={CE:"CE 中心",LE:"LE 队长",single:"单偏输出",support:"挂件",starter:"入门共用"};
 function plan(){
  const c=calc(),{tar,gen,base,cov,projection,actualProjection}=c,known=tar.filter(i=>ownLevel(i)>=5).length, effective=tar.filter(i=>ownLevel(i)>0||gen.includes(i)).length;
@@ -52,6 +52,7 @@ function on(id,ev,fn){const e=$(id);if(e)e.addEventListener(ev,fn)}
 function bind(){
  if(tab==="team")bindTeam();
  if(tab==="priority")bindPriority();
+ if(tab==="carddb")bindCardDb();
  document.querySelectorAll("[data-tab]").forEach(e=>e.onclick=()=>selectTab(e.dataset.tab));
  document.querySelectorAll("[data-cardtype]").forEach(e=>e.onclick=()=>{cardType=e.dataset.cardtype;render()});
  on("#cardQuery","input",e=>{cardQuery=e.target.value;$("#cardList").innerHTML=cardList()});
