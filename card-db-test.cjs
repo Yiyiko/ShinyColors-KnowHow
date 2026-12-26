@@ -9,7 +9,13 @@ let sp=p=>p.activeSupport.filter(x=>x.target==="SP").reduce((n,x)=>Math.max(n,x.
 assert.equal(sp(lo),10);assert.equal(sp(hi),25);assert(hi.usablePassive.length>=lo.usablePassive.length);assert(hi.usableCaps.length>lo.usableCaps.length);
 const p=C.find({type:"P",masterId:"1050020010"});assert(p?.api);
 let p0=C.profile(p,{evolutionStage:0}),p4=C.profile(p,{evolutionStage:4});assert.equal(p0.attr,"Vi");assert(p4.hits.length>=p0.hits.length);assert(p4.usablePassive.length>=p0.usablePassive.length);assert(C.pScore(p4,"Vi","Vi")>=C.pScore(p0,"Vi","Vi"));
-let known=api.cards.find(c=>c.coverage==="index-only"&&c.type==="P");assert(C.profile(C.find({type:"P",masterId:known.id}),{}));
+let known=api.cards.find(c=>c.coverage==="index-only"&&c.type==="P");
+if(known)assert(C.profile(C.find({type:"P",masterId:known.id}),{}));
+// Index-only coverage must remain testable after the live catalogue reaches 100%.
+const fixture={id:"9999999999",type:"P",rarity:"SSR",characterId:"999",name:"Synthetic index-only card",coverage:"index-only"};
+C.setData({schema:2,catalogCount:1,detailCount:0,cards:[fixture]},{schema:1,cards:[]});
+const incomplete=C.find({type:"P",masterId:fixture.id});assert(incomplete?.api);assert.equal(C.profile(incomplete,{}).coverage,"index-only");assert.equal(C.profile(incomplete,{}).hasDetail,false);
+C.setData(api,wiki);
 assert(C.find({type:"P",characterId:"25",name:"【SUNSHOWER】"})?.wiki?.name==="SUNSHOWER");
 global.CardDB=C;const T=require("./team.js");
 const sc=T.normalize({type:"S",id:"S-2050260010",masterId:"2050260010",level:70,evolutionStage:0,quantity:1});assert.equal(sc.id,"26");assert.equal(sc.inspiration,"Vo");assert(sc.dbProfile.hasDetail);assert.equal(sc.rb,5);assert(sc.tags.includes("sp"));
