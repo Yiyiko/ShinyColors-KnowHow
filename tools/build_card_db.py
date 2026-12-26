@@ -166,7 +166,10 @@ def main():
         # UR, recent SSR, then older SSR and finally low rarities. Alternate P/S using date and rarity.
         r={"UR":5,"SSR":4,"SR":3,"R":2,"N":1}
         pending=[c for c in catalog if c["id"] not in details and c.get("uuid")]
-        pending.sort(key=lambda c:(r.get(c["rarity"],0),c.get("date","")),reverse=True)
+        # Optional local priority list: never written to public exports or committed.
+        priority={str(i) for i in read(STATE/"priority-ids.json",[]) if str(i).isdigit()}
+        pending.sort(key=lambda c:(c["id"] in priority,r.get(c["rarity"],0),c.get("date","")),reverse=True)
+        print("PRIORITY",sum(c["id"] in priority for c in pending),"pending of",len(priority),"local IDs",flush=True)
         failures=0; done=0
         for c in pending[:args.limit]:
             try:
