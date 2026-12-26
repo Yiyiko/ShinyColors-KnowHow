@@ -1,0 +1,21 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),FP=require("./farm-priority.js");
+const terms=[{id:"mem5",mode:"HALO",group:"回忆",priority:1,n:"思出++",fx:"回忆",how:"亲爱",req:"亲爱100",cost:""},{id:"grad6",mode:"GRAD",group:"基础",priority:2,n:"6%",fx:"基础",how:"三大师"},{id:"leEnergy",mode:"GRAD",group:"功能",priority:4,n:"LE气力",fx:"气力",how:"50"},{id:"expert",mode:"GRAD",group:"适正",priority:1,n:"专家",fx:"补正",how:"全才"},{id:"haloVo",mode:"HALO",group:"AP",priority:1,n:"Vo三幻神",fx:"AP",how:"2000"},{id:"twa10",mode:"暮光",group:"回忆",priority:1,n:"暮光",fx:"回忆",how:"暮光P"},{id:"game-123",mode:"待校对",group:"功能",priority:4,n:"未匹配",fx:"",how:""}];
+const roles=[terms.map(t=>t.id),["mem5","grad6","expert","haloVo"],["mem5","grad6","expert","haloVo"],["mem5","expert"],["mem5","expert"]];
+const books=[{id:"b",name:"Sample Book",terms:{mem5:5,grad6:3},protected:true}];
+const r=FP.rate(terms,roles,books,{expert:5},["haloVo"],{partial:true});const get=id=>r.find(x=>x.id===id);
+assert.equal(get("mem5").tier,"purify");assert.equal(get("mem5").count,5);assert.equal(get("mem5").level,5);assert.equal(get("mem5").sources[0].protected,true);
+assert.equal(get("grad6").level,3);assert(["first","next"].includes(get("grad6").tier));
+assert.equal(get("leEnergy").tier,"later");assert.equal(get("expert").tier,"review");assert.equal(get("expert").level,0);
+assert.equal(get("haloVo").tier,"finish");assert.equal(get("twa10").tier,"finish");assert.equal(get("game-123").tier,"review");
+assert(get("grad6").reasons.some(x=>x.includes("库存不完整")));assert.equal(FP.routes.aceDa,"ace");
+assert.equal(FP.getTargets([["a","a"],["a","b"]]).a,2);
+const scope={console,state:{color:"Vo",role:"CE",plans:{},books,levels:{expert:5},captureStatus:{}},T:terms,target:()=>roles[0],preset:()=>roles[0],generated:()=>["haloVo"],roleNames:{CE:"CE 中心"},MODES:["GRAD","HALO"],E:s=>String(s??"").replace(/[&<>"']/g,""),sel:(a,b)=>a===b?"selected":"",pill:m=>m};
+vm.createContext(scope);vm.runInContext(fs.readFileSync("./farm-priority.js","utf8"),scope);const html=vm.runInContext("priorityPage()",scope);assert(html.includes("刷取优先度"));assert(html.includes("Sample Book"));assert(html.includes("为该词条配育成S卡"));assert(html.includes("库存尚未验证完整"));
+// Capture importer keeps ability-related fields without exporting arbitrary raw data.
+const imp=vm.createContext({console,T:[],MODES:[],GROUPS:[],by:{}});
+vm.runInContext(fs.readFileSync("./capture-import.js","utf8"),imp);
+imp.capture={format:"sc-inventory-v1",version:1,books:[],cards:{P:[{id:"p1",characterId:"24",attribute:"Vo",stats:{Vo:55,Da:15,Vi:15},token:"secret"}],S:[{id:"s1",characterId:"25",inspirationAttribute:"mental",stats:{Me:80,Vo:100},tags:["unit","sp","<script>"]}]},capture:{}};
+const imported=vm.runInContext("sanitizeCapture(capture,[],[])",imp);
+assert.equal(imported.cards.P[0].stats.Vo,55);assert.equal(imported.cards.S[0].inspirationAttribute,"mental");assert.equal(imported.cards.S[0].tags.length,2);assert(!JSON.stringify(imported).includes("secret"));
+assert.equal(vm.runInContext("mergeCapture({books:[],cards:{P:[],S:[]},teamMeta:{p1:{attr:'Vo'}},captureStatus:{},selected:[]},sanitizeCapture(capture,[],[])).teamMeta.p1.attr",imp),"Vo");
+console.log("PASS: 24 priority/import assertions.");

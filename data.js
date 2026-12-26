@@ -1,5 +1,6 @@
 /* 2026-12-26; source abbreviations refer to local guide collection and linked Japanese Wiki. */
 const SOURCES={
+ gradNote:{name:"ひるね · GRAD词条刷取实战",url:"https://note.com/myuu_tro/n/n9d790a143d92"},
  capture:{name:"游戏库存采集",note:"来自本地只读监听器，未校对的词条保留原日文。"},
  nov:{name:"2026NOV 最新词条选择表",note:"合书规划表、TIPS；偏好模板，非万能最优。"},
  pdf:{name:"2026 sayhalo 版本合书全流程",note:"第2–11页；提纯、面团、四种合书路线。"},
@@ -71,6 +72,7 @@ const PRESET={
  starter:["head","mem5","expert","popular","tough","haloVo","haloDa","haloVi","ext1","ext2","facility1","facility2","idol","twa10"]
 };
 const GUIDES=[
+{title:"GRAD刷取：编成、灵感与分季止损",tag:"GRAD",text:"刷词条先选能稳定过预选的P，高羁绊、高凸、词条显现相关S优先。四区20%专家比四区50%的CE三圈、LE气力容易。PR时尽量用一致色灵感，ALL不等于一致色，优先留给需要ALL的能力；Me灵感提高满意度效率较弱。6%与无暇先三色大师，建议到S2至少完成一个大师并解锁第二色上限，到S3开头处理第三色10%满意度；6%预留ALL×3，无暇只需ALL×1但还要三色各2。仅为玩家经验进度线，不是必定成功。高难推荐配队可在「配队工作台」选择GRAD路线，按实际灵感筛选。",src:["gradNote","grad"]},
 {title:"中文社区术语速查",tag:"入门",text:"技能书（词条书）：育成结束获得、供STEP或Halo继承的书。刷词条：按条件学习或达成后，让目标词条出书。提纯：去掉杂项，把目标词条单独留在干净的书上。坯子书：用于继续合书的半成品；面团：把通用词条归并成的小组件；成书：最终用于培育的书。头与尾：每本书首条基础词条、STEP季度任务词条。单双圈/三圈：位置适正与对应进阶词条；全才：全位置补正，专家：5%补正，无暇：10%AP。思出：回忆槽增速，炸弹：回忆Appeal，刀：主动技能；AP：Appeal倍率增益，三幻神：Halo三色各20AP，双昂扬：两剧本昂扬。2/3/4综合：综合能力强化练习次数；补票：先走试镜流程等高灵感周补课程；挂件：功能/Buff位；单偏：Vo、Da或Vi输出位。满破、满凸：4次突破。以后统一沿用中文社区攻略的术语，日文原名留作查表。",src:["pdf","nov","formula","cncommunity"]},
 
 {title:"合书：从单词条到母本",tag:"STEP",text:"先刷可写入高等级词条；给来源书命名（角色、颜色、日期、词条）。以两本空白书搭配来源书进STEP提纯，先看继承结果再继续。将共用词条做成若干面团（回忆、补正、AP、位置）；3本带入逐轮合并，保留最接近目标的结果。输入书不会消耗。最终一本最多21项（含头尾），STEP有随机读取和写入两个阶段，结果未必等于输入并集。",src:["pdf","book","step"]},

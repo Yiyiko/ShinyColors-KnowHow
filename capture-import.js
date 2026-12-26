@@ -62,7 +62,7 @@ function sanitizeCapture(data,termCatalog,oldCustom=[]){
     const m=new Map;
     for(const c of data.cards[k]){
       if(!c||typeof c!=="object"||!captureText(c.id,120))throw Error("偶像卡结构无效");
-      const id=captureText(c.id,120);const card={id,type:k,name:captureText(c.name,300),masterId:captureText(c.masterId,80),character:captureText(c.character,100),characterId:captureText(c.characterId,80),rarity:captureText(c.rarity,30),attribute:captureText(c.attribute,40),isUR:c.isUR===true,level:captureNum(c.level,0,10000),evolutionStage:captureNum(c.evolutionStage,0,20),awakePoint:captureNum(c.awakePoint),quantity:captureNum(c.quantity),series:captureText(c.series,40)};
+      const id=captureText(c.id,120);const card={id,type:k,name:captureText(c.name,300),masterId:captureText(c.masterId,80),character:captureText(c.character,100),characterId:captureText(c.characterId,80),rarity:captureText(c.rarity,30),attribute:captureText(c.attribute,40),isUR:c.isUR===true,level:captureNum(c.level,0,10000),evolutionStage:captureNum(c.evolutionStage,0,20),awakePoint:captureNum(c.awakePoint),quantity:captureNum(c.quantity),series:captureText(c.series,40),unitId:captureText(c.unitId,20),inspirationAttribute:captureText(c.inspirationAttribute,30),stats:Object.fromEntries(["Vo","Da","Vi","Me"].map(k=>[k,captureNum(c.stats?.[k],0,100000)])),tags:Array.isArray(c.tags)?c.tags.filter(x=>typeof x==="string"&&/^[a-z]{2,15}$/.test(x)).slice(0,20):[]};
       m.set(id,card);
     }
     cards[k]=[...m.values()];

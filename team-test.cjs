@@ -1,0 +1,41 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),TP=require("./team.js");
+let seq=0;
+function raw(id,attr,unit,type="P",extra={}){return {id:type+"-"+(++seq),type,characterId:String(id),name:"Test"+seq,attribute:attr,rarity:"SSR",evolutionStage:4,level:80,quantity:1,...extra}}
+const pRaw=[raw(24,"vocal",7,"P",{rarity:5}),raw(25,"Vo",7),raw(9,"Vo",3),raw(13,"Vo",3),raw(14,"Vo",4),raw(15,"Vo",4),raw(24,"Vo",7),raw(1,"Vi",1),raw(2,"",1,"P",{stats:{Vo:100,Da:100,Vi:100}}),raw(3,"Da",1,"P",{quantity:0})];
+const p=TP.inventory(pRaw,{[pRaw[0].id]:{tags:["memory","multiplier"],unitNeed:3}},3);
+assert.equal(TP.color("Vocal"),"Vo");assert.equal(TP.color("dance"),"Da");assert.equal(TP.rarity({rarity:"5"}),5);
+assert.equal(TP.identity({characterId:"24"}).name,"七草日花");
+assert.equal(TP.identity({character:"七草にちか"}).id,"24");
+assert.equal(TP.identity({characterId:"25"}).unit,7);
+assert.equal(TP.identity({characterId:"27"}).unit,8);
+assert.equal(TP.identity({character:"unknown"}),null);
+assert.equal(TP.bestStat({Vo:110,Da:50,Vi:60}),"Vo");
+assert.equal(TP.bestStat({Vo:100,Da:100,Vi:100}),"");
+assert.equal(TP.bestStat({Vo:100,Da:99,Vi:20}),"");
+assert.equal(p.length,pRaw.length-1);
+assert.equal(p[0].rb,5);assert.equal(p[0].unitNeed,3);assert.equal(p[0].tags.length,2);
+let out=TP.recommendFes(p,{color:"Vo",unit:"three",center:pRaw[0].id,rule:"jan2027"});
+assert(out.plans.length>0);assert(out.exact);
+for(const b of out.plans){assert.equal(b.cards.length,5);assert.equal(new Set(b.cards.map(c=>c.id)).size,5);assert.equal(b.cards[0].cardId,pRaw[0].id);assert(b.units.count>=3);assert(!b.cards.some(c=>!c.attr));assert.equal(b.roles[0],"CE");assert.equal(b.roles[1],"Vo")}
+out=TP.recommendFes(p,{color:"Vo",unit:"pure"});assert(!out.exact);assert(out.plans.length);
+assert.equal(TP.recommendFes(p.slice(0,3),{color:"Vo"}).plans.length,0);
+const sRaw=[raw(24,"Vo",7,"S",{inspirationAttribute:"vocal"}),...Array.from({length:5},(_,i)=>raw(i+1,"Vo",1,"S",{inspirationAttribute:i<3?"vocal":"mental"})),raw(6,"Vi",2,"S",{inspirationAttribute:"visual"}),raw(7,"Da",2,"S",{inspirationAttribute:"dance"})];
+const ss=TP.inventory(sRaw,{},3);const grad=TP.recommendSupport(ss,{color:"Vo",scenario:"grad",grad:"hard"},p[0]);
+assert(grad.exact);assert.equal(grad.plans[0].coverage.matched,5);assert.equal(new Set(grad.plans[0].cards.map(x=>x.id)).size,5);assert(!grad.plans[0].cards.some(c=>c.id==="24"));
+assert.equal(TP.inspirationTarget("balanced","Da").Da,2);
+assert.equal(TP.inspirationTarget("me5","Vo").Me,5);
+assert.equal(TP.recommendSupport(ss.slice(0,3),{color:"Vo",scenario:"grad",grad:"hard"},p[0]).plans.length,0);
+const unknown=TP.inventory([raw(8,"",2,"S")],{},0);
+assert.equal(TP.recommendSupport(unknown,{scenario:"grad",color:"Vo"},null).eligible,0);
+assert.equal(TP.recommendSupport(unknown,{scenario:"grad",color:"Vo",allowUnknown:true},null).eligible,1);
+// A few hundred typical cards must finish in an interactive budget.
+let large=TP.inventory(Array.from({length:336},(_,i)=>raw(i%28+1,["Vo","Da","Vi"][Math.floor(i/28)%3],0,"P",{evolutionStage:i%5,rarity:i%7?"SSR":"UR"})),{},3);
+const start=Date.now();let lr=TP.recommendFes(large,{color:"Vi",unit:"three"});assert(lr.plans.length);assert(Date.now()-start<10000);
+const scope={console,TeamPlanner:TP,state:{cards:{P:pRaw,S:sRaw},teamSettings:{mode:"fes",color:"Vo",unit:"three"},teamMeta:{},savedTeams:[]},E:s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))};
+vm.createContext(scope);
+vm.runInContext(fs.readFileSync("./team-ui.js","utf8"),scope);
+let html=vm.runInContext("teamPage()",scope);assert(html.includes("配队工作台"));assert(html.includes("候选 1"));assert(html.includes("配育成S卡"));assert(html.includes("保存此配队"));
+scope.state.teamSettings={mode:"support",color:"Vo",scenario:"grad",grad:"hard",produce:pRaw[0].id};html=vm.runInContext("teamPage()",scope);assert(html.includes("灵感匹配 5/5"));assert(html.includes("已排除同角色S卡"));
+scope.state.cards.P=[];scope.state.cards.S=[];html=vm.runInContext("teamPage()",scope);assert(html.includes("无法组成五名不同角色"));
+console.log("PASS: 40+ assertions - normalization, Fes composition, fixed center, unit constraints, no duplicate characters, GRAD and support, empty states and HTML.");
